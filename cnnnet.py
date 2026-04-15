@@ -3,23 +3,59 @@ import torch
 import torch.nn as nn
 import torchvision
 import torch.utils.data as Data
+import os
+
+# 检查MNIST数据集是否存在，如果不存在则自动下载
+def check_mnist_exists(data_path='./data/'):
+    """检查MNIST数据集是否已下载"""
+    mnist_path = os.path.join(data_path, 'MNIST')
+    raw_path = os.path.join(mnist_path, 'raw')
+    
+    # 检查必要的文件是否存在
+    required_files = [
+        'train-images-idx3-ubyte',
+        'train-labels-idx1-ubyte', 
+        't10k-images-idx3-ubyte',
+        't10k-labels-idx1-ubyte'
+    ]
+    
+    # 如果MNIST目录不存在，需要下载
+    if not os.path.exists(mnist_path):
+        return False
+    
+    # 如果raw目录不存在，需要下载
+    if not os.path.exists(raw_path):
+        return False
+    
+    # 检查所有必需的文件是否存在
+    for file in required_files:
+        file_path = os.path.join(raw_path, file)
+        if not os.path.exists(file_path):
+            return False
+    
+    return True
+
+# 根据数据集是否存在设置download参数
+download_needed = not check_mnist_exists()
 
 # 训练集，测试集数据读取
 train_size = 64  # 每批读64张图
 test_size = 24
+
 # 直接加载本地已下载的 MNIST
 train_data = torchvision.datasets.MNIST(
     root='./data/',       # 训练集文件夹
     train=True,            # True=训练集，False=测试集
     transform=torchvision.transforms.ToTensor(),
-    download=False,         # 已经下载了，写 False，否则为True
+    download=download_needed,         # 自动检测是否需要下载
 )
 test_data = torchvision.datasets.MNIST(
     root='./data/',
     train=False,
     transform=torchvision.transforms.ToTensor(),
-    download=False,
+    download=download_needed,
 )
+
 # 打包成loader给模型训练用
 train_loader = Data.DataLoader(
     dataset=train_data,
